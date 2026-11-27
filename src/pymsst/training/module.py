@@ -65,6 +65,7 @@ class SeparationLightningModule(pl.LightningModule):
         cuda_graph_mode: str | None = None,
         runtime_optimization_preset: str | None = None,
         train_log_interval: int = 1,
+        variant: str | None = None,
     ) -> None:
         super().__init__()
         if model_type not in {"bs_roformer", "mel_band_roformer"}:
@@ -73,9 +74,12 @@ class SeparationLightningModule(pl.LightningModule):
         self.model_type = model_type
         self.config_path = str(config_path)
         model_kwargs_override = _model_kwargs_override(model_type, config_path)
+        if variant is not None:
+            model_kwargs_override["variant"] = variant
         self.model, self.config = get_model_from_config(model_type, config_path, model_kwargs_override=model_kwargs_override)
         for key, value in model_kwargs_override.items():
             self.config.model[key] = value
+        self.model_variant = str(getattr(self.model, "variant", "baseline"))
         self.learning_rate = float(learning_rate if learning_rate is not None else self.config.training.lr)
         self.loss_name = loss_name
         self.q = float(q if q is not None else self.config.training.get("q", 0.95))
@@ -106,9 +110,13 @@ class SeparationLightningModule(pl.LightningModule):
         _set_cuda_attention_backend(self.model, self.cuda_attention_backend)
         self.config.training.cuda_attention_backend = self.cuda_attention_backend
         self.fused_kernel_backend = normalize_fused_kernel_backend(
-            fused_kernel_backend
-            if fused_kernel_backend is not None
-            else self.config.training.get("fused_kernel_backend", runtime_defaults.get("fused_kernel_backend"))
+            "off"
+            if self.model_variant != "baseline"
+            else (
+                fused_kernel_backend
+                if fused_kernel_backend is not None
+                else self.config.training.get("fused_kernel_backend", runtime_defaults.get("fused_kernel_backend"))
+            )
         )
         self.fused_rms_norm_mode = normalize_fused_rms_norm_mode(
             fused_rms_norm_mode
@@ -175,6 +183,7 @@ class SeparationLightningModule(pl.LightningModule):
         self.save_hyperparameters(
             {
                 "model_type": self.model_type,
+                "model_variant": self.model_variant,
                 "config_path": self.config_path,
                 "learning_rate": self.learning_rate,
                 "loss_name": self.loss_name,

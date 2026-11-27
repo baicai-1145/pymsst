@@ -63,6 +63,14 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--fused-rms-norm-mode", choices=("off", "fast", "mixed"), default=None)
     train.add_argument("--cuda-graph-mode", choices=("off", "mask_core", "stft_mask_core"), default=None)
     train.add_argument("--runtime-optimization-preset", choices=("off", "train_fragmentation", "high_util"), default=None)
+    train.add_argument(
+        "--variant",
+        default=None,
+        help=(
+            "Architecture variant override (baseline, conv_time, conv_time_d8, conv_time_d16, "
+            "pool_kv, static_stride, hourglass, hourglass_fast). Defaults to config.model.variant."
+        ),
+    )
     train.add_argument("--train-log-interval", type=int, default=1)
     train.add_argument("--loss-history-interval", type=int, default=1)
     train.add_argument("--log-every-n-steps", type=int, default=1)
@@ -219,6 +227,7 @@ def _train(args: argparse.Namespace) -> int:
         cuda_graph_mode=args.cuda_graph_mode,
         runtime_optimization_preset=args.runtime_optimization_preset,
         train_log_interval=args.train_log_interval,
+        variant=getattr(args, "variant", None),
     )
     _consume_original_roformer_python_rng(args.model_type)
     config = module.config
