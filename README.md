@@ -81,6 +81,27 @@ Use `--resume-checkpoint <last.ckpt>` to resume a Lightning run. Use
 training run. `run_metadata.json` records the effective precision, gradient
 accumulation, gradient clipping, seed, data path, and config used by the run.
 
+### Architecture variants
+
+`--variant` (or `model.variant` in the YAML) selects a `pymss-core` BS-RoFormer
+backbone variant: `conv_time`, `conv_time_d8`, `conv_time_d16`, `pool_kv`,
+`static_stride`, `hourglass`, `hourglass_fast`, or the default `baseline`.
+
+```bash
+uv run pymsst train \
+  --model-type bs_roformer \
+  --config-path "$CONFIG_ROOT/config_musdb18_bs_roformer.yaml" \
+  --variant static_stride \
+  --data-root /root/pymsst/musdb18hq \
+  --results-path /root/pymsst/runs/static_stride
+```
+
+The variant is written back into the run config and into the exported
+`pymss-core` checkpoint, so inference and resume need no extra flag. The CUDA
+fused band-split/RMSNorm patching is skipped for non-baseline variants because
+it targets the stock layer tree; `run_metadata.json` reports
+`fused_kernel_backend: off` for them.
+
 Validation tracks are split from the MUSDB `train/` split. The official
 `test/` split is only checked for layout and kept out of training, early
 stopping, and comparison-plan validation subsets.
