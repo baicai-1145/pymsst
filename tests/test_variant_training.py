@@ -80,7 +80,7 @@ def _variant_config(variant: str) -> dict:
     }
 
 
-@pytest.mark.parametrize("variant", ["static_stride", "hourglass_fast"])
+@pytest.mark.parametrize("variant", ["static_stride", "hourglass_fast", "patch_ffn", "patch_ffn_fast"])
 def test_lightning_module_trains_a_variant_from_config(tmp_path: Path, variant: str):
     config_path = tmp_path / f"{variant}.yaml"
     config_path.write_text(yaml.safe_dump(_variant_config(variant)), encoding="utf-8")
@@ -96,6 +96,27 @@ def test_lightning_module_trains_a_variant_from_config(tmp_path: Path, variant: 
     assert module.model_variant == variant
     assert module.fused_kernel_backend == "off"
     assert module.config.model["variant"] == variant
+    assert prediction.shape == target.shape
+    assert torch.isfinite(loss)
+
+
+def test_lightning_module_trains_mel_band_roformer_variant(tmp_path: Path):
+    payload = _variant_config("patch_ffn")
+    payload["model"].pop("freqs_per_bands")
+    payload["model"]["num_bands"] = 8
+    config_path = tmp_path / "mel_patch_ffn.yaml"
+    config_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+
+    module = SeparationLightningModule(model_type="mel_band_roformer", config_path=config_path)
+    mixture = torch.randn(1, 2, 256)
+    target = torch.randn(1, 2, 256)
+
+    prediction = module(mixture)
+    loss = compute_loss(prediction, target, loss_name="masked_loss")
+    loss.backward()
+
+    assert module.model_variant == "patch_ffn"
+    assert module.fused_kernel_backend == "off"
     assert prediction.shape == target.shape
     assert torch.isfinite(loss)
 

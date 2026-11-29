@@ -84,8 +84,9 @@ accumulation, gradient clipping, seed, data path, and config used by the run.
 ### Architecture variants
 
 `--variant` (or `model.variant` in the YAML) selects a `pymss-core` BS-RoFormer
-backbone variant: `conv_time`, `conv_time_d8`, `conv_time_d16`, `pool_kv`,
-`static_stride`, `hourglass`, `hourglass_fast`, or the default `baseline`.
+or Mel-Band-RoFormer backbone variant: `conv_time`, `conv_time_d8`,
+`conv_time_d16`, `pool_kv`, `static_stride`, `hourglass`, `hourglass_fast`,
+`patch_ffn`, `patch_ffn_fast`, or the default `baseline`.
 
 ```bash
 uv run pymsst train \

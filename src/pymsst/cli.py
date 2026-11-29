@@ -68,7 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Architecture variant override (baseline, conv_time, conv_time_d8, conv_time_d16, "
-            "pool_kv, static_stride, hourglass, hourglass_fast). Defaults to config.model.variant."
+            "pool_kv, static_stride, hourglass, hourglass_fast, patch_ffn, patch_ffn_fast). "
+            "Defaults to config.model.variant."
         ),
     )
     train.add_argument("--train-log-interval", type=int, default=1)
